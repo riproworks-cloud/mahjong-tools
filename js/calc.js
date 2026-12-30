@@ -12,6 +12,7 @@ let s = clean(load('hand', null)) || sample();
 let q = cleanCount(load('hanfu', null) || {});
 let mode = load('calcmode', 'hand') === 'hanfu' ? 'hanfu' : 'hand';
 let dest = 'hand', red = false, pickWin = false, countOpen = q.useCount;
+let mood = 'idle', lastMood = 'idle'; // face of the girl beside the hand
 let riichiSet = false; // riichi was chosen by the player, not only by the sample hand
 let childSeat = 28; // seat to go back to when switching from dealer to non-dealer
 
@@ -162,7 +163,7 @@ function handView() {
     foot = w.length ? `<span class="waits" style="--n:${w.length}">待ち ${w.map((k) => face(k, `data-act="wait" data-t="${k}" aria-label="${tileLabel(k)}で和了"`)).join('')}</span>` : 'テンパイしていません。';
   } else foot = '右端の牌が和了牌です。';
   return `<div class="tray"><div class="hand">${tiles}${slots}<span class="win">${win}</span></div><div class="melds">${melds}</div>
-  <div class="trayfoot"><span>${foot}</span><span class="btns"><button type="button" class="btn" data-act="pickwin" aria-pressed="${pickWin}" ${s.win !== null && s.hand.length === need && !s.sample ? '' : 'disabled'}>${pickWin ? 'やめる' : '和了牌を変える'}</button><button type="button" class="btn" data-act="clear">空にする</button></span></div></div>
+  <div class="trayfoot"><i class="girl ${mood}${mood === lastMood ? '' : ' hop'}" aria-hidden="true"></i><span>${foot}</span><span class="btns"><button type="button" class="btn" data-act="pickwin" aria-pressed="${pickWin}" ${s.win !== null && s.hand.length === need && !s.sample ? '' : 'disabled'}>${pickWin ? 'やめる' : '和了牌を変える'}</button><button type="button" class="btn" data-act="clear">空にする</button></span></div></div>
   <div class="dest" role="group" aria-label="牌の入れ先">${DEST.filter(([v]) => !(v === 'chi' && rules.players === 3)).map(([v, t]) => `<button type="button" data-act="dest" data-v="${v}" aria-pressed="${dest === v}" ${v === 'ura' && !s.riichi ? 'disabled' : ''}>${t}</button>`).join('')}</div>
   <div class="picker">${Array.from({ length: 34 }, (_, k) => { const t = withRed(k); return face(t, `data-act="put" data-t="${k}" aria-label="${tileLabel(t)}" ${sanmaOut(k) || !canPress(k, t) ? 'disabled' : ''}`); }).join('')}</div></div>`;
 }
@@ -180,6 +181,7 @@ const short = (p) => (!p.tsumo ? 'ロン' : p.dealer ? `${fmt(p.fromChild)}オ�
 
 function slipView() {
   let who, head, body = '', d;
+  lastMood = mood; mood = 'idle';
   if (mode === 'hand') {
     const dealer = s.seat === 27;
     who = [`${dealer ? '親' : '子'}の${s.tsumo ? 'ツモ' : 'ロン'}`, `${'東南西北'[s.round - 27]}場 ${'東南西北'[s.seat - 27]}家`];
@@ -188,11 +190,13 @@ function slipView() {
       const n = cap() - s.hand.length + (s.win === null ? 1 : 0);
       head = `<p class="big msg">あと${n}枚で計算します</p>`; d = ['手牌', `あと${n}枚`];
     } else if (!r.ok) {
+      mood = 'sad';
       const m = r.reason === 'noyaku' ? '役がありません' : '和了の形になっていません';
       head = `<p class="big msg">${m}</p>`; d = ['計算できません', m];
       if (r.reason === 'noyaku') body = `<p class="note">形はそろっています。立直や自風などの条件を確かめてください。${s.melds.some((x) => x.type !== 'ankan') ? '鳴いた手では平和・一盃口は付きません。' : ''}</p>`;
     } else {
       const p = r.pay;
+      mood = p.level ? 'wow' : 'happy';
       const sub = r.yakuman ? p.level : `${r.han}翻 ${r.fu}符${p.level ? `　${p.level}` : ''}`;
       head = `<p class="level">${sub}</p><p class="big">${fmt(p.total)}<small>点</small></p>`;
       body = `${payView(p, s.honba)}<ul class="yaku">${r.yaku.map((y) => `<li><span>${esc(y.name)}</span><b>${r.yakuman ? (y.times > 1 ? 'ダブル役満' : '役満') : `${y.han}<i>翻</i>`}</b></li>`).join('')}</ul>${r.yakuman ? '' : `<p class="sum"><span>合計</span><span>${r.han}翻</span></p>`}${fuView(r)}`;
@@ -296,9 +300,10 @@ function riichiView() {
 function render() {
   tidy();
   save('hand', s); save('hanfu', q); save('calcmode', mode); saveRules(rules);
+  const slip = slipView(); // first: it also decides the girl's face
   paint(root, `<div class="mat"><div class="wrap"><div class="titleline"><h1>点数計算</h1>${seg('mode', [['hand', '手牌から'], ['hanfu', '翻と符から']], mode, '計算の方法')}${seg('r.players', [[4, '4人'], [3, '3人']], rules.players, '人数')}</div>
   ${agariView()}
-  <div class="board"><div>${mode === 'hand' ? handView() : hanfuView()}</div>${slipView()}</div></div></div>${condView()}`);
+  <div class="board"><div>${mode === 'hand' ? handView() : hanfuView()}</div>${slip}</div></div></div>${condView()}`);
 }
 
 const parse = (v) => (v === 'true' ? true : v === 'false' ? false : v !== '' && !Number.isNaN(Number(v)) ? Number(v) : v);

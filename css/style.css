@@ -114,9 +114,19 @@ button.tile:active { transform: translateY(2px); }
 .meld .down { background: var(--back); }
 .meld .rm { width: 36px; height: 44px; margin-left: 2px; border: 0; background: none; color: #fff; font-size: 20px; }
 .trayfoot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-top: 18px; font-size: 15px; min-height: 50px; }
+.girl { flex: none; width: 96px; height: 96px; margin-bottom: -20px; background: url(../img/mascot.png) 0 0 / 480px 96px no-repeat; image-rendering: pixelated; }
+.girl.idle { animation: blink 4s steps(1) infinite; }
+.girl.happy { background-position-x: -192px; }
+.girl.wow { background-position-x: -288px; }
+.girl.sad { background-position-x: -384px; }
+.girl.hop { animation: hop .4s steps(4); }
+@keyframes blink { 0%, 95% { background-position-x: 0; } 95.1%, 99.9% { background-position-x: -96px; } }
+@keyframes hop { 50% { transform: translateY(-9px); } }
+@media (prefers-reduced-motion: reduce) { .girl { animation: none !important; } }
+.trayfoot > .girl + span { flex: 1; }
 .trayfoot .btns { display: flex; gap: 8px; margin-left: auto; }
 .trayfoot .btn:disabled { visibility: hidden; }
-.waits { display: flex; align-items: center; gap: 5px; white-space: nowrap; --w: min(32px, calc((100cqw - var(--side, 290px)) / var(--n) - 5px)); padding-bottom: 5px; }
+.waits { display: flex; align-items: center; gap: 5px; white-space: nowrap; --w: min(32px, calc((100cqw - var(--side, 400px)) / var(--n) - 5px)); padding-bottom: 5px; }
 .dest { display: flex; gap: 6px; margin: 16px 0 12px; flex-wrap: wrap; }
 .dest button { min-height: 44px; padding: 6px 13px; border: 1.5px solid #5f9b89; border-radius: 6px; background: transparent; color: #fff; font-weight: 700; }
 .dest button[aria-pressed=true] { background: var(--back); border-color: var(--back); color: var(--ink); }
@@ -158,7 +168,9 @@ details[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px)
   .hand { --gap: 1px; --last: 8px; }
   .hand .win .tile, .hand .win .slot { outline-width: 2px; outline-offset: 2px; }
   .trayfoot, .melds { padding-inline: 8px; }
-  .trayfoot { display: grid; grid-template: 48px auto / 100%; gap: 4px; margin-top: 12px; --side: 60px; }
+  .trayfoot { display: grid; grid-template: 48px auto / 96px minmax(0, 1fr); gap: 4px 10px; margin-top: 12px; --side: 166px; }
+  .girl { grid-row: 1 / -1; align-self: end; margin-bottom: -14px; }
+  .trayfoot .btn { padding-inline: 8px; font-size: 15px; white-space: nowrap; }
   .dock { display: flex; position: fixed; inset: auto 0 0; z-index: 20; background: var(--ink); color: #fff; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; min-height: 60px; }
   .dock b { font: 600 32px/1 var(--num); color: var(--back); white-space: nowrap; }
   .dock b.msg { font: 700 17px/1.3 "Zen Kaku Gothic New", sans-serif; color: #fff; white-space: normal; }
@@ -172,6 +184,7 @@ details[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px)
   .dest button { padding-inline: 10px; font-size: 15px; }
   .big { font-size: 56px; }
 }
+@media (max-width: 350px) { .trayfoot .btn { padding-inline: 4px; font-size: 13px; } }
 @media (max-width: 420px) { .field { grid-template-columns: 1fr; gap: 6px; } }
 .fucount { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 14px; align-items: center; }
 .fucount > b { font-size: 14px; color: var(--soft); }
