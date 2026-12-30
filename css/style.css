@@ -81,9 +81,13 @@ button.tile:active { transform: translateY(2px); }
 .mat .seg button[aria-pressed=true] { background: #fff; color: var(--mat); }
 .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 28px; align-items: start; }
 .tray { container-type: inline-size; background: var(--mat-deep); border-radius: 8px; padding: 14px 14px 20px; }
-.hand { display: flex; flex-wrap: wrap; gap: 14px 2px; align-items: flex-end; min-height: 74px; --w: clamp(30px, calc((100cqw - 48px) / 14), 46px); }
-.hand .slot { width: var(--w); aspect-ratio: 3/4; border: 1.5px dashed #6fa796; border-radius: 5px; }
-.hand .win { margin-left: 14px; position: relative; }
+/* 13 tiles and the winning tile, always in one row: 13 gaps, the space before the last tile and its outline */
+.hand { --gap: 2px; --last: 14px; display: flex; gap: var(--gap); align-items: flex-end; --w: min(46px, calc((100cqw - 13 * var(--gap) - var(--last) - 3px) / 14)); }
+.hand > *, .hand .win > * { flex: none; }
+.hand button.tile::after { content: ""; position: absolute; inset: -12px calc(var(--gap) / -2); }
+#calc { overflow-anchor: none; }
+.hand .slot { display: block; width: var(--w); aspect-ratio: 3/4; border: 1.5px dashed #6fa796; border-radius: 5px; }
+.hand .win { margin-left: var(--last); position: relative; }
 .hand .win .tile, .hand .win .slot { outline: 3px solid var(--back); outline-offset: 3px; border-radius: 5px; }
 .melds { display: flex; flex-wrap: wrap; gap: 12px 18px; --w: clamp(27px, 3.4vw, 38px); }
 .melds:not(:empty) { margin-top: 20px; }
@@ -91,9 +95,10 @@ button.tile:active { transform: translateY(2px); }
 .meld .side { transform: rotate(90deg) translateX(calc(var(--w) * .16)); margin-inline: calc(var(--w) * .17); box-shadow: calc(var(--w) * .07) 0 0 #ded8c6; }
 .meld .down { background: var(--back); }
 .meld .rm { width: 36px; height: 44px; margin-left: 2px; border: 0; background: none; color: #fff; font-size: 20px; }
-.trayfoot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-top: 18px; font-size: 15px; }
-.trayfoot .btns { display: flex; gap: 8px; }
-.waits { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; --w: 32px; padding-bottom: 5px; }
+.trayfoot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-top: 18px; font-size: 15px; min-height: 50px; }
+.trayfoot .btns { display: flex; gap: 8px; margin-left: auto; }
+.trayfoot .btn:disabled { visibility: hidden; }
+.waits { display: flex; align-items: center; gap: 5px; white-space: nowrap; --w: min(32px, calc((100cqw - var(--side, 290px)) / var(--n) - 5px)); padding-bottom: 5px; }
 .dest { display: flex; gap: 6px; margin: 16px 0 12px; flex-wrap: wrap; }
 .dest button { min-height: 44px; padding: 6px 13px; border: 1.5px solid #5f9b89; border-radius: 6px; background: transparent; color: #fff; font-weight: 700; }
 .dest button[aria-pressed=true] { background: var(--back); border-color: var(--back); color: var(--ink); }
@@ -143,7 +148,11 @@ details[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px)
   .pickrow .doras b { width: auto; }
   .board, .twocol { grid-template-columns: minmax(0, 1fr); }
   .slip { position: static; }
-  .hand { --w: calc((min(100vw, 860px) - 60px - 12px) / 7.6); --w: min(46px, calc((100vw - 74px) / 7.6)); }
+  .tray { margin-inline: -16px; padding: 16px 8px 14px; border-radius: 0; }
+  .hand { --gap: 1px; --last: 8px; }
+  .hand .win .tile, .hand .win .slot { outline-width: 2px; outline-offset: 2px; }
+  .trayfoot, .melds { padding-inline: 8px; }
+  .trayfoot { display: grid; grid-template: 48px auto / 100%; gap: 4px; margin-top: 12px; --side: 60px; }
   .dock { display: flex; position: fixed; inset: auto 0 0; z-index: 20; background: var(--ink); color: #fff; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; min-height: 60px; }
   .dock b { font: 600 32px/1 var(--num); color: var(--back); white-space: nowrap; }
   .dock b.msg { font: 700 17px/1.3 "Zen Kaku Gothic New", sans-serif; color: #fff; white-space: normal; }
