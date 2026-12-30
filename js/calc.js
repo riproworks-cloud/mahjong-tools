@@ -4,7 +4,7 @@ import { tileSVG, tileLabel, stickSVG, toSticks } from './tiles.js';
 import { $, esc, fmt, load, save, loadRules, saveRules, toast, seg, stepper, paint } from './common.js';
 
 const root = $('#calc'), dock = $('#dock');
-const empty = (keep = {}) => ({ hand: [], win: null, melds: [], dora: [], ura: [], tsumo: false, round: 27, seat: 28, riichi: 0, ippatsu: false, last: false, rinshan: false, chankan: false, first: false, honba: 0, sticks: 0, nuki: 0, ...keep });
+const empty = (keep = {}) => ({ hand: [], win: null, melds: [], dora: [], ura: [], tsumo: false, round: 27, seat: 28, riichi: 0, open: false, ippatsu: false, last: false, rinshan: false, chankan: false, first: false, honba: 0, sticks: 0, nuki: 0, ...keep });
 const sample = () => empty({ hand: [1, 2, 3, 12, 35, 14, 20, 21, 22, 24, 25, 16, 16], win: 23, riichi: 1, dora: [15], sample: true });
 const COUNT0 = { han: 3, fu: 30, dealer: false, tsumo: false, closed: true, sets: {}, head: 0, wait: 0, honba: 0, sticks: 0, useCount: false };
 const rules = loadRules();
@@ -12,7 +12,7 @@ let s = clean(load('hand', null)) || sample();
 let q = cleanCount(load('hanfu', null) || {});
 let mode = load('calcmode', 'hand') === 'hanfu' ? 'hanfu' : 'hand';
 let dest = 'hand', red = false, pickWin = false, countOpen = q.useCount;
-let mood = 'idle', lastMood = 'idle'; // face of the girl beside the hand
+let mood = 'idle', lastMood = 'idle'; // which of the dragon-tile girls stands by the hand
 let riichiSet = false; // riichi was chosen by the player, not only by the sample hand
 let childSeat = 28; // seat to go back to when switching from dealer to non-dealer
 
@@ -54,7 +54,7 @@ function tidy() {
     if (dest === 'chi') dest = 'hand';
   } else s.nuki = 0;
   if (s.melds.some((m) => m.type !== 'ankan')) s.riichi = 0;
-  if (!s.riichi) { s.ippatsu = false; s.ura = []; if (dest === 'ura') dest = 'hand'; }
+  if (!s.riichi) { s.open = s.ippatsu = false; s.ura = []; if (dest === 'ura') dest = 'hand'; }
   if (!hasKan() && !s.nuki) s.rinshan = false;
   if (s.rinshan) s.ippatsu = false;
   if (!canChankan()) s.chankan = false;
@@ -83,7 +83,7 @@ const withRed = (k) => (red && [4, 13, 22].includes(k) ? 34 + (k - 4) / 9 : k);
 const DEST = [['hand', '手牌'], ['chi', 'チー'], ['pon', 'ポン'], ['kan', '明槓'], ['ankan', '暗槓'], ['dora', 'ドラ表示牌'], ['ura', '裏ドラ']];
 
 function put(k) {
-  if (s.sample) s = empty({ round: s.round, seat: s.seat, tsumo: s.tsumo, honba: s.honba, sticks: s.sticks, nuki: s.nuki, ...(riichiSet ? { riichi: s.riichi, ippatsu: s.ippatsu } : {}) });
+  if (s.sample) s = empty({ round: s.round, seat: s.seat, tsumo: s.tsumo, honba: s.honba, sticks: s.sticks, nuki: s.nuki, ...(riichiSet ? { riichi: s.riichi, open: s.open, ippatsu: s.ippatsu } : {}) });
   const t = withRed(k);
   if (dest === 'hand') {
     if (left(t) < 1) return toast(isRed(t) ? '赤5はもう使っています' : 'この牌は4枚使っています');
@@ -196,7 +196,7 @@ function slipView() {
       if (r.reason === 'noyaku') body = `<p class="note">形はそろっています。立直や自風などの条件を確かめてください。${s.melds.some((x) => x.type !== 'ankan') ? '鳴いた手では平和・一盃口は付きません。' : ''}</p>`;
     } else {
       const p = r.pay;
-      mood = p.level ? 'wow' : 'happy';
+      mood = p.level.includes('役満') ? 'trio' : p.level ? 'wow' : 'happy';
       const sub = r.yakuman ? p.level : `${r.han}翻 ${r.fu}符${p.level ? `　${p.level}` : ''}`;
       head = `<p class="level">${sub}</p><p class="big">${fmt(p.total)}<small>点</small></p>`;
       body = `${payView(p, s.honba)}<ul class="yaku">${r.yaku.map((y) => `<li><span>${esc(y.name)}</span><b>${r.yakuman ? (y.times > 1 ? 'ダブル役満' : '役満') : `${y.han}<i>翻</i>`}</b></li>`).join('')}</ul>${r.yakuman ? '' : `<p class="sum"><span>合計</span><span>${r.han}翻</span></p>`}${fuView(r)}`;
@@ -294,13 +294,13 @@ function doraView() {
 
 function riichiView() {
   const open = s.melds.some((m) => m.type !== 'ankan');
-  return `<div class="riichi"><b>立直 (リーチ)</b>${open ? '<p>鳴いているので立直はできません</p>' : `<div>${seg('s.riichi', [[0, 'なし'], [1, '立直'], [2, 'ダブル']], s.riichi, '立直')}${tog('ippatsu', '一発', s.ippatsu, !s.riichi || s.rinshan)}</div>`}</div>`;
+  return `<div class="riichi"><b>立直 (リーチ)</b>${open ? '<p>鳴いているので立直はできません</p>' : `<div>${seg('s.riichi', [[0, 'なし'], [1, '立直'], [2, 'ダブル']], s.riichi, '立直')}${s.riichi ? tog('ippatsu', '一発', s.ippatsu, s.rinshan) + tog('open', 'オープン', s.open) : ''}</div>`}</div>`;
 }
 
 function render() {
   tidy();
   save('hand', s); save('hanfu', q); save('calcmode', mode); saveRules(rules);
-  const slip = slipView(); // first: it also decides the girl's face
+  const slip = slipView(); // first: it also decides which girl appears
   paint(root, `<div class="mat"><div class="wrap"><div class="titleline"><h1>点数計算</h1>${seg('mode', [['hand', '手牌から'], ['hanfu', '翻と符から']], mode, '計算の方法')}${seg('r.players', [[4, '4人'], [3, '3人']], rules.players, '人数')}</div>
   ${agariView()}
   <div class="board"><div>${mode === 'hand' ? handView() : hanfuView()}</div>${slip}</div></div></div>${condView()}`);
@@ -345,7 +345,7 @@ root.addEventListener('click', (ev) => {
   else if (act === 'red') {
     const m = s.melds[Number(i)], x = m.tiles[Number(t)], k = kind(x), r = 34 + (k - 4) / 9;
     if (!isRed(x) && same(everything(), r) >= redMax(r)) toast('赤5はもう使っています'); else m.tiles[Number(t)] = isRed(x) ? k : r;
-  } else if (act === 'tog') { s[v] = !s[v]; if (v === 'ippatsu') riichiSet = true; }
+  } else if (act === 'tog') { s[v] = !s[v]; if (v === 'ippatsu' || v === 'open') riichiSet = true; }
   else return;
   // Something above the pressed button may change its height: keep the button where the finger is.
   const part = b.closest('.cond') ? '.cond' : b.closest('.picker, .dest') ? '.picker' : null;

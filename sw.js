@@ -1,6 +1,6 @@
 // Network first, so an update shows at once; the stored copy is used without a connection.
 const CACHE = 'tenbako-3';
-const FILES = ['./', 'keisan.html', 'hyo.html', 'css/style.css', 'img/icon.svg', 'img/mascot.png', 'manifest.webmanifest', ...['engine', 'tiles', 'common', 'calc', 'table', 'ledger', 'ledger-page', 'sheets', 'sync', 'config', 'qr'].map((f) => `js/${f}.js`)];
+const FILES = ['./', 'keisan.html', 'hyo.html', 'css/style.css', 'img/icon.svg', 'img/sangen.png', 'img/sangen3.png', 'manifest.webmanifest', ...['engine', 'tiles', 'common', 'calc', 'table', 'ledger', 'ledger-page', 'sheets', 'sync', 'config', 'qr'].map((f) => `js/${f}.js`)];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('tenbako-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

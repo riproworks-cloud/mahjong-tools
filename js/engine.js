@@ -146,7 +146,7 @@ const setName = (s) => `${tileName(s.k)}の${s.type === 'kan' ? (s.open ? '明�
 /**
  * Score a finished hand.
  * tiles: closed tiles including the winning tile. melds: [{ type: 'chi'|'pon'|'kan'|'ankan', tiles }].
- * ctx: { tsumo, round, seat (27-30), riichi (0|1|2), ippatsu, rinshan, chankan, last, first, dora: [indicators], ura: [indicators], nuki, honba, sticks }
+ * ctx: { tsumo, round, seat (27-30), riichi (0|1|2), open (riichi with the hand shown), ippatsu, rinshan, chankan, last, first, dora: [indicators], ura: [indicators], nuki, honba, sticks }
  */
 export function scoreHand({ tiles, win, melds = [], ctx = {}, rules: r = {} }) {
   const rules = { ...DEFAULT_RULES, ...r };
@@ -281,7 +281,7 @@ function yakuOf(cand, v, pinfu) {
   const out = [];
   const add = (name, han) => out.push({ name, han });
   const down = (h) => (v.closed ? h : h - 1);
-  if (v.riichi === 2) add('ダブル立直', 2); else if (v.riichi) add('立直', 1);
+  if (v.riichi) { const open = v.open ? 1 : 0; add(`${v.riichi === 2 ? 'ダブル' : ''}${open ? 'オープン' : ''}立直`, v.riichi + open); }
   if (v.riichi && v.ippatsu) add('一発', 1);
   if (v.closed && v.tsumo) add('門前清自摸和', 1);
   if (v.tsumo && v.rinshan) add('嶺上開花', 1);
