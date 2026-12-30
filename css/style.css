@@ -184,7 +184,7 @@ details[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px)
   .dest button { padding-inline: 10px; font-size: 15px; }
   .big { font-size: 56px; }
 }
-@media (max-width: 350px) { .trayfoot .btn { padding-inline: 4px; font-size: 13px; } }
+@media (max-width: 350px) { .mat .riichi .seg button, .extra .chip { font-size: 15px; white-space: nowrap; } .trayfoot .btn { padding-inline: 4px; font-size: 13px; } }
 @media (max-width: 420px) { .field { grid-template-columns: 1fr; gap: 6px; } }
 .fucount { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 14px; align-items: center; }
 .fucount > b { font-size: 14px; color: var(--soft); }
