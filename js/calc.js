@@ -250,13 +250,11 @@ function condView() {
   const three = rules.players === 3;
   const h = mode === 'hand';
   const st = h ? s : q;
-  const open = s.melds.some((m) => m.type !== 'ankan');
   const kan = hasKan();
   const winds = [[27, '東'], [28, '南'], [29, '西'], [30, '北']];
   const handPart = !h ? '' : `<div class="field"><b>場風</b>${seg('s.round', winds.slice(0, three ? 3 : 4), s.round, '場風')}</div>
     <div class="field"><b>自風</b>${seg('s.seat', winds.slice(0, three ? 3 : 4).map(([v, t]) => [v, v === 27 ? '東 (親)' : t]), s.seat, '自風')}</div>
-    <div class="field"><b>立直</b>${open ? '<span class="note">鳴いているので立直はできません</span>' : seg('s.riichi', [[0, 'なし'], [1, '立直'], [2, 'ダブル']], s.riichi, '立直')}</div>
-    <div class="field"><b>ほかの役</b><div class="chips">${tog('ippatsu', '一発', s.ippatsu, !s.riichi || s.rinshan)}${tog('last', s.tsumo ? '海底' : '河底', s.last, s.rinshan || s.chankan || s.first)}${s.tsumo ? tog('rinshan', '嶺上開花', s.rinshan, (!kan && !(three && s.nuki)) || s.last || s.first || s.ippatsu) : tog('chankan', '槍槓', s.chankan, s.last || !canChankan())}${s.tsumo ? tog('first', s.seat === 27 ? '天和' : '地和', s.first, s.melds.length || s.nuki || s.riichi || s.last || s.rinshan) : ''}</div></div>
+    <div class="field"><b>ほかの役</b><div class="chips">${tog('last', s.tsumo ? '海底' : '河底', s.last, s.rinshan || s.chankan || s.first)}${s.tsumo ? tog('rinshan', '嶺上開花', s.rinshan, (!kan && !(three && s.nuki)) || s.last || s.first || s.ippatsu) : tog('chankan', '槍槓', s.chankan, s.last || !canChankan())}${s.tsumo ? tog('first', s.seat === 27 ? '天和' : '地和', s.first, s.melds.length || s.nuki || s.riichi || s.last || s.rinshan) : ''}</div></div>
     ${three ? `<div class="field"><b>抜きドラ</b>${stepper('s.nuki', s.nuki, 0, Math.min(4, s.nuki + left(30)), '抜きドラの北')}</div>` : ''}`;
   const R = (id, label, opts) => `<div class="field"><b>${label}</b>${seg(`r.${id}`, opts, rules[id], label)}</div>`;
   const yes = [[true, 'あり'], [false, 'なし']];
@@ -275,7 +273,12 @@ function agariView() {
   const dealer = mode === 'hand' ? s.seat === 27 : q.dealer, { tsumo } = mode === 'hand' ? s : q;
   const opt = (t, sub) => `${t}<small>${sub}</small>`;
   return `<div class="agari"><div><b>和了した人</b>${seg(`${o}.dealer`, [[true, opt('親', '東家')], [false, opt('子', '東家以外')]], dealer, '和了した人')}</div>
-  <div><b>和了り方</b>${seg(`${o}.tsumo`, [[false, opt('ロン', '人の捨て牌')], [true, opt('ツモ', '自分で引く')]], tsumo, '和了り方')}</div></div>`;
+  <div><b>和了り方</b>${seg(`${o}.tsumo`, [[false, opt('ロン', '人の捨て牌')], [true, opt('ツモ', '自分で引く')]], tsumo, '和了り方')}</div>${mode === 'hand' ? riichiView() : ''}</div>`;
+}
+
+function riichiView() {
+  const open = s.melds.some((m) => m.type !== 'ankan');
+  return `<div class="riichi"><b>立直 (リーチ)</b>${open ? '<p>鳴いているので立直はできません</p>' : `<div>${seg('s.riichi', [[0, 'なし'], [1, '立直'], [2, 'ダブル']], s.riichi, '立直')}${tog('ippatsu', '一発', s.ippatsu, !s.riichi || s.rinshan)}</div>`}</div>`;
 }
 
 function render() {
