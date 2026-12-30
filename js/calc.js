@@ -12,6 +12,7 @@ let s = clean(load('hand', null)) || sample();
 let q = cleanCount(load('hanfu', null) || {});
 let mode = load('calcmode', 'hand') === 'hanfu' ? 'hanfu' : 'hand';
 let dest = 'hand', red = false, pickWin = false, countOpen = q.useCount;
+let riichiSet = false; // riichi was chosen by the player, not only by the sample hand
 let childSeat = 28; // seat to go back to when switching from dealer to non-dealer
 
 function clean(v) {
@@ -78,7 +79,7 @@ const withRed = (k) => (red && [4, 13, 22].includes(k) ? 34 + (k - 4) / 9 : k);
 const DEST = [['hand', '手牌'], ['chi', 'チー'], ['pon', 'ポン'], ['kan', '明槓'], ['ankan', '暗槓'], ['dora', 'ドラ表示牌'], ['ura', '裏ドラ']];
 
 function put(k) {
-  if (s.sample) s = empty({ round: s.round, seat: s.seat, tsumo: s.tsumo, honba: s.honba, sticks: s.sticks, nuki: s.nuki });
+  if (s.sample) s = empty({ round: s.round, seat: s.seat, tsumo: s.tsumo, honba: s.honba, sticks: s.sticks, nuki: s.nuki, ...(riichiSet ? { riichi: s.riichi, ippatsu: s.ippatsu } : {}) });
   const t = withRed(k);
   if (dest === 'hand') {
     if (left(t) < 1) return toast(isRed(t) ? '赤5はもう使っています' : 'この牌は4枚使っています');
@@ -160,8 +161,7 @@ function handView() {
   return `<div class="tray"><div class="hand">${tiles}${slots}<span class="win">${win}</span></div><div class="melds">${melds}</div>
   <div class="trayfoot"><span>${foot}</span><span class="btns"><button type="button" class="btn" data-act="pickwin" aria-pressed="${pickWin}" ${s.win !== null && s.hand.length === need && !s.sample ? '' : 'disabled'}>${pickWin ? 'やめる' : '和了牌を変える'}</button><button type="button" class="btn" data-act="clear">空にする</button></span></div></div>
   <div class="dest" role="group" aria-label="牌の入れ先">${DEST.filter(([v]) => !(v === 'chi' && rules.players === 3)).map(([v, t]) => `<button type="button" data-act="dest" data-v="${v}" aria-pressed="${dest === v}" ${v === 'ura' && !s.riichi ? 'disabled' : ''}>${t}</button>`).join('')}</div>
-  <div class="pickrow"><div class="picker">${Array.from({ length: 34 }, (_, k) => { const t = withRed(k); return face(t, `data-act="put" data-t="${k}" aria-label="${tileLabel(t)}" ${sanmaOut(k) || !canPress(k, t) ? 'disabled' : ''}`); }).join('')}</div>
-  <div class="doras">${[['dora', 'ドラ表示牌'], ['ura', '裏ドラ表示牌']].filter(([v]) => v === 'dora' || s.riichi).map(([v, t]) => `<div><b>${t}</b>${s[v].map((x, i) => face(x, `data-act="undora" data-v="${v}" data-i="${i}" aria-label="${t} ${tileLabel(x)}を外す"`)).join('') || '<span>なし</span>'}</div>`).join('')}</div></div>`;
+  <div class="picker">${Array.from({ length: 34 }, (_, k) => { const t = withRed(k); return face(t, `data-act="put" data-t="${k}" aria-label="${tileLabel(t)}" ${sanmaOut(k) || !canPress(k, t) ? 'disabled' : ''}`); }).join('')}</div></div>`;
 }
 
 function payView(p, honba) {
@@ -273,7 +273,16 @@ function agariView() {
   const dealer = mode === 'hand' ? s.seat === 27 : q.dealer, { tsumo } = mode === 'hand' ? s : q;
   const opt = (t, sub) => `${t}<small>${sub}</small>`;
   return `<div class="agari"><div><b>和了した人</b>${seg(`${o}.dealer`, [[true, opt('親', '東家')], [false, opt('子', '東家以外')]], dealer, '和了した人')}</div>
-  <div><b>和了り方</b>${seg(`${o}.tsumo`, [[false, opt('ロン', '人の捨て牌')], [true, opt('ツモ', '自分で引く')]], tsumo, '和了り方')}</div>${mode === 'hand' ? `<div class="extra">${riichiView()}<div class="aka"><b>赤ドラ</b><button type="button" class="chip" data-act="redkey" aria-pressed="${red}" aria-label="5を赤5にする">赤5<small>5を赤に</small></button></div></div>` : ''}</div>`;
+  <div><b>和了り方</b>${seg(`${o}.tsumo`, [[false, opt('ロン', '人の捨て牌')], [true, opt('ツモ', '自分で引く')]], tsumo, '和了り方')}</div>${mode === 'hand' ? `<div class="extra">${riichiView()}<div class="aka"><b>赤ドラ</b><button type="button" class="chip" data-act="redkey" aria-pressed="${red}" aria-label="5を赤5にする">赤5<small>5を赤に</small></button></div></div>${doraView()}` : ''}</div>`;
+}
+
+/** Dora indicators as they lie on the table, each row with a button that sends the next tiles there. */
+function doraView() {
+  return `<div class="doras">${[['dora', 'ドラ表示牌'], ['ura', '裏ドラ表示牌']].filter(([v]) => v === 'dora' || s.riichi).map(([v, t]) => {
+    const on = dest === v, n = s[v].length;
+    const add = n >= 5 ? '' : `<button type="button" class="chip" data-act="adddora" data-v="${v}" aria-pressed="${on}" aria-label="${t}を${on ? '選び終える' : '追加'}">${n > 3 ? '＋' : on ? '選択中' : n > 2 ? '＋' : '＋ 追加'}</button>`;
+    return `<div><b>${t}</b><div>${s[v].map((x, k) => face(x, `data-act="undora" data-v="${v}" data-i="${k}" aria-label="${t} ${tileLabel(x)}を外す"`)).join('')}${add}</div></div>`;
+  }).join('')}</div>`;
 }
 
 function riichiView() {
@@ -299,7 +308,7 @@ function setValue(path, v) {
   if (path === 'q.fu') q.useCount = false;
   if (path === 'q.closed' || path === 'q.head' || path === 'q.wait') q.useCount = true;
   if (path === 's.tsumo') { s.rinshan = s.chankan = s.first = false; }
-  if (path === 's.riichi' && v) s.first = false;
+  if (path === 's.riichi') { riichiSet = true; if (v) s.first = false; }
 }
 const sanmaBad = (t) => { const k = kind(t); return k >= 1 && k <= 7; };
 
@@ -321,21 +330,26 @@ root.addEventListener('click', (ev) => {
   else if (act === 'pickwin') pickWin = !pickWin;
   else if (act === 'clear') { const old = s; s = empty({ round: s.round, seat: s.seat, tsumo: s.tsumo }); pickWin = false; dest = 'hand'; toast('手牌を空にしました', { label: '戻す', run: () => { s = old; render(); } }); }
   else if (act === 'dest') dest = v;
+  else if (act === 'adddora') dest = dest === v ? 'hand' : v;
   else if (act === 'redkey') red = !red;
   else if (act === 'undora') s[v].splice(Number(i), 1);
   else if (act === 'unmeld') { s.melds.splice(Number(i), 1); }
   else if (act === 'red') {
     const m = s.melds[Number(i)], x = m.tiles[Number(t)], k = kind(x), r = 34 + (k - 4) / 9;
     if (!isRed(x) && everything().includes(r)) toast('赤5はもう使っています'); else m.tiles[Number(t)] = isRed(x) ? k : r;
-  } else if (act === 'tog') s[v] = !s[v];
+  } else if (act === 'tog') { s[v] = !s[v]; if (v === 'ippatsu') riichiSet = true; }
   else return;
   // Something above the pressed button may change its height: keep the button where the finger is.
-  const part = b.closest('.cond') ? '.cond' : b.closest('.picker, .dest, .doras') ? '.picker' : null;
+  const part = b.closest('.cond') ? '.cond' : b.closest('.picker, .dest') ? '.picker' : null;
   const top = () => $(part, root)?.getBoundingClientRect().top;
   const before = part && top();
   render();
   const moved = part ? top() - before : 0;
   if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: 'instant' });
+  // On a phone the tiles to choose from are below the screen: bring them up.
+  if (act === 'adddora' && dest === v && $('.picker', root).getBoundingClientRect().bottom > innerHeight - 76) {
+    $('.dest', root).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
 });
 root.addEventListener('toggle', (ev) => { if (ev.target.classList?.contains('fudetail')) fuOpen = ev.target.open; if (ev.target.id === 'count') countOpen = ev.target.open; }, true);
 render();
