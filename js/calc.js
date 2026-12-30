@@ -12,6 +12,7 @@ let s = clean(load('hand', null)) || sample();
 let q = cleanCount(load('hanfu', null) || {});
 let mode = load('calcmode', 'hand') === 'hanfu' ? 'hanfu' : 'hand';
 let dest = 'hand', red = false, pickWin = false, countOpen = q.useCount;
+let childSeat = 28; // seat to go back to when switching from dealer to non-dealer
 
 function clean(v) {
   if (!v || !Array.isArray(v.hand) || !Array.isArray(v.melds)) return null;
@@ -234,9 +235,7 @@ function countedFu() {
 
 function hanfuView() {
   const c = countedFu();
-  return `<div class="paperpad"><div class="field"><b>和了した人</b>${seg('q.dealer', [[false, '子'], [true, '親']], q.dealer, '和了した人')}</div>
-  <div class="field"><b>和了り方</b>${seg('q.tsumo', [[false, 'ロン'], [true, 'ツモ']], q.tsumo, '和了り方')}</div>
-  <div class="field"><b>翻</b><div class="chips">${[1, 2, 3, 4, 5, 6, 8, 11, 13, 14].map((n) => `<button type="button" class="chip" data-set="q.han" data-v="${n}" aria-pressed="${q.han === n}">${{ 5: '5 満貫', 6: '6-7 跳満', 8: '8-10 倍満', 11: '11-12 三倍満', 13: rules.kazoe ? '13 数え役満' : '13- 三倍満', 14: '役満' }[n] || n}</button>`).join('')}</div></div>
+  return `<div class="paperpad"><div class="field"><b>翻</b><div class="chips">${[1, 2, 3, 4, 5, 6, 8, 11, 13, 14].map((n) => `<button type="button" class="chip" data-set="q.han" data-v="${n}" aria-pressed="${q.han === n}">${{ 5: '5 満貫', 6: '6-7 跳満', 8: '8-10 倍満', 11: '11-12 三倍満', 13: rules.kazoe ? '13 数え役満' : '13- 三倍満', 14: '役満' }[n] || n}</button>`).join('')}</div></div>
   <div class="field"><b>符</b><div class="chips">${[20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110].map((n) => `<button type="button" class="chip" data-set="q.fu" data-v="${n}" aria-pressed="${!q.useCount && q.fu === n}" ${q.han >= 5 ? 'disabled' : ''}>${n}</button>`).join('')}</div></div>
   <details ${countOpen ? 'open' : ''} id="count"><summary>符を数える${q.useCount ? `（${c.fu}符で計算中）` : ''}</summary>
     <div class="field"><b>門前・鳴き</b>${seg('q.closed', [[true, '門前'], [false, '鳴き']], q.closed, '門前か鳴きか')}</div>
@@ -270,10 +269,20 @@ function condView() {
     <p class="note">ルールは点数表と共通です。大三元などの責任払い（包）は計算に入れていません。</p></section></div></div>`;
 }
 
+/** Who won and how: the two choices that change every payment, at the top in both modes. */
+function agariView() {
+  const o = mode === 'hand' ? 's' : 'q';
+  const dealer = mode === 'hand' ? s.seat === 27 : q.dealer, { tsumo } = mode === 'hand' ? s : q;
+  const opt = (t, sub) => `${t}<small>${sub}</small>`;
+  return `<div class="agari"><div><b>和了した人</b>${seg(`${o}.dealer`, [[true, opt('親', '東家')], [false, opt('子', '東家以外')]], dealer, '和了した人')}</div>
+  <div><b>和了り方</b>${seg(`${o}.tsumo`, [[false, opt('ロン', '人の捨て牌')], [true, opt('ツモ', '自分で引く')]], tsumo, '和了り方')}</div></div>`;
+}
+
 function render() {
   tidy();
   save('hand', s); save('hanfu', q); save('calcmode', mode); saveRules(rules);
-  paint(root, `<div class="mat"><div class="wrap"><div class="titleline"><h1>点数計算</h1>${seg('mode', [['hand', '手牌から'], ['hanfu', '翻と符から']], mode, '計算の方法')}${seg('r.players', [[4, '4人'], [3, '3人']], rules.players, '人数')}${mode === 'hand' ? seg('s.tsumo', [[false, 'ロン'], [true, 'ツモ']], s.tsumo, '和了り方') : ''}</div>
+  paint(root, `<div class="mat"><div class="wrap"><div class="titleline"><h1>点数計算</h1>${seg('mode', [['hand', '手牌から'], ['hanfu', '翻と符から']], mode, '計算の方法')}${seg('r.players', [[4, '4人'], [3, '3人']], rules.players, '人数')}</div>
+  ${agariView()}
   <div class="board"><div>${mode === 'hand' ? handView() : hanfuView()}</div>${slipView()}</div></div></div>${condView()}`);
 }
 
@@ -281,6 +290,8 @@ const parse = (v) => (v === 'true' ? true : v === 'false' ? false : v !== '' && 
 function setValue(path, v) {
   const [o, key] = path.split('.');
   if (path === 'mode') { mode = v; return; }
+  // The dealer is always the east seat, so this only moves the seat wind.
+  if (path === 's.dealer') { if (v !== (s.seat === 27)) { if (v) childSeat = s.seat; s.seat = v ? 27 : childSeat; } return; }
   ({ s, q, r: rules })[o][key] = v;
   if (path === 'q.fu') q.useCount = false;
   if (path === 'q.closed' || path === 'q.head' || path === 'q.wait') q.useCount = true;
