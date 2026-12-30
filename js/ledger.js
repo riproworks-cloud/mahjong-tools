@@ -121,3 +121,20 @@ export function tally(sheet) {
   rows.forEach((x) => { x.place = ranked.includes(x) ? ranked.filter((y) => y.total > x.total).length + 1 : 0; });
   return { games, rows };
 }
+
+/** Totals over all sheets with this many seats, by player name. */
+export function careers(sheets, seats) {
+  const by = new Map();
+  for (const sheet of sheets) {
+    if (sheet.rules.seats !== seats) continue;
+    for (const r of tally(sheet).rows) {
+      const name = r.name.trim();
+      if (!name || !r.place) continue;
+      const x = by.get(name) || { name, total: 0, games: 0, rankSum: 0, first: 0, best: null };
+      x.total += r.total; x.games += r.games; x.rankSum += r.rankSum; x.first += r.places[0];
+      if (r.best !== null) x.best = x.best === null ? r.best : Math.max(x.best, r.best);
+      by.set(name, x);
+    }
+  }
+  return [...by.values()].sort((a, b) => b.total - a.total);
+}
