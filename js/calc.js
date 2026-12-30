@@ -68,10 +68,13 @@ const order = (t) => kind(t) + (isRed(t) ? 0.5 : 0);
 const cap = () => 13 - s.melds.length * 3;
 const used = () => [...s.hand, ...(s.win === null ? [] : [s.win]), ...s.melds.flatMap((m) => m.tiles)];
 const everything = () => [...used(), ...s.dora, ...s.ura, ...Array(rules.players === 3 ? s.nuki : 0).fill(30)];
+// Red fives in the set: one 5-man, two 5-pin, one 5-sou.
+const redMax = (t) => (kind(t) === 13 ? 2 : 1);
+const same = (list, t) => list.filter((x) => x === t).length;
 const left = (t) => {
   const all = everything();
   const n = 4 - countKinds(all)[kind(t)];
-  return isRed(t) && all.includes(t) ? 0 : n;
+  return isRed(t) ? Math.min(n, redMax(t) - same(all, t)) : n;
 };
 const sanmaOut = (k) => rules.players === 3 && k >= 1 && k <= 7;
 const withRed = (k) => (red && [4, 13, 22].includes(k) ? 34 + (k - 4) / 9 : k);
@@ -103,7 +106,7 @@ function call(k) {
   } else kinds = Array(dest === 'pon' ? 3 : 4).fill(k);
   const prev = structuredClone(s);
   const tiles = kinds.map((x) => x);
-  if (red) { const i = tiles.findIndex((x) => [4, 13, 22].includes(x)); if (i >= 0) tiles[i] = withRed(tiles[i]); }
+  if (red) { const i = tiles.findIndex((x) => [4, 13, 22].includes(x)); if (i >= 0 && left(withRed(tiles[i])) > 0) tiles[i] = withRed(tiles[i]); }
   // A full hand gives up the tiles that are being called.
   const over = () => s.hand.length > 13 - (s.melds.length + 1) * 3;
   const now = countKinds(everything());
@@ -119,7 +122,7 @@ function call(k) {
   if (s.hand.length === room + 1) s.win = s.hand.pop();
   if (s.hand.length > room) { s = prev; return toast('先に手牌を減らしてください'); }
   const need = countKinds(tiles), have = countKinds(everything());
-  if (need.some((n, i) => n && n + have[i] > 4) || tiles.some((x) => isRed(x) && everything().includes(x))) { s = prev; return toast('同じ牌が4枚を超えます'); }
+  if (need.some((n, i) => n && n + have[i] > 4) || tiles.some((x) => isRed(x) && same(everything(), x) + same(tiles, x) > redMax(x))) { s = prev; return toast('同じ牌が4枚を超えます'); }
   s.melds.push({ type: dest, tiles });
   dest = 'hand';
 }
@@ -336,7 +339,7 @@ root.addEventListener('click', (ev) => {
   else if (act === 'unmeld') { s.melds.splice(Number(i), 1); }
   else if (act === 'red') {
     const m = s.melds[Number(i)], x = m.tiles[Number(t)], k = kind(x), r = 34 + (k - 4) / 9;
-    if (!isRed(x) && everything().includes(r)) toast('赤5はもう使っています'); else m.tiles[Number(t)] = isRed(x) ? k : r;
+    if (!isRed(x) && same(everything(), r) >= redMax(r)) toast('赤5はもう使っています'); else m.tiles[Number(t)] = isRed(x) ? k : r;
   } else if (act === 'tog') { s[v] = !s[v]; if (v === 'ippatsu') riichiSet = true; }
   else return;
   // Something above the pressed button may change its height: keep the button where the finger is.
