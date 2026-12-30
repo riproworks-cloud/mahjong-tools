@@ -1,0 +1,1 @@
+{ "name": "点箱 麻雀の計算道具", "short_name": "点箱", "lang": "ja", "start_url": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#f4b323", "icons": [{ "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
