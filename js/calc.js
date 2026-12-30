@@ -160,7 +160,7 @@ function handView() {
   return `<div class="tray"><div class="hand">${tiles}${slots}<span class="win">${win}</span></div><div class="melds">${melds}</div>
   <div class="trayfoot"><span>${foot}</span><span class="btns"><button type="button" class="btn" data-act="pickwin" aria-pressed="${pickWin}" ${s.win !== null && s.hand.length === need && !s.sample ? '' : 'disabled'}>${pickWin ? 'やめる' : '和了牌を変える'}</button><button type="button" class="btn" data-act="clear">空にする</button></span></div></div>
   <div class="dest" role="group" aria-label="牌の入れ先">${DEST.filter(([v]) => !(v === 'chi' && rules.players === 3)).map(([v, t]) => `<button type="button" data-act="dest" data-v="${v}" aria-pressed="${dest === v}" ${v === 'ura' && !s.riichi ? 'disabled' : ''}>${t}</button>`).join('')}</div>
-  <div class="pickrow"><div class="picker">${Array.from({ length: 34 }, (_, k) => { const t = withRed(k); return face(t, `data-act="put" data-t="${k}" aria-label="${tileLabel(t)}" ${sanmaOut(k) || !canPress(k, t) ? 'disabled' : ''}`); }).join('')}<button type="button" class="redkey" data-act="redkey" aria-pressed="${red}">赤5に<br>する</button></div>
+  <div class="pickrow"><div class="picker">${Array.from({ length: 34 }, (_, k) => { const t = withRed(k); return face(t, `data-act="put" data-t="${k}" aria-label="${tileLabel(t)}" ${sanmaOut(k) || !canPress(k, t) ? 'disabled' : ''}`); }).join('')}</div>
   <div class="doras">${[['dora', 'ドラ表示牌'], ['ura', '裏ドラ表示牌']].filter(([v]) => v === 'dora' || s.riichi).map(([v, t]) => `<div><b>${t}</b>${s[v].map((x, i) => face(x, `data-act="undora" data-v="${v}" data-i="${i}" aria-label="${t} ${tileLabel(x)}を外す"`)).join('') || '<span>なし</span>'}</div>`).join('')}</div></div>`;
 }
 
@@ -273,7 +273,7 @@ function agariView() {
   const dealer = mode === 'hand' ? s.seat === 27 : q.dealer, { tsumo } = mode === 'hand' ? s : q;
   const opt = (t, sub) => `${t}<small>${sub}</small>`;
   return `<div class="agari"><div><b>和了した人</b>${seg(`${o}.dealer`, [[true, opt('親', '東家')], [false, opt('子', '東家以外')]], dealer, '和了した人')}</div>
-  <div><b>和了り方</b>${seg(`${o}.tsumo`, [[false, opt('ロン', '人の捨て牌')], [true, opt('ツモ', '自分で引く')]], tsumo, '和了り方')}</div>${mode === 'hand' ? riichiView() : ''}</div>`;
+  <div><b>和了り方</b>${seg(`${o}.tsumo`, [[false, opt('ロン', '人の捨て牌')], [true, opt('ツモ', '自分で引く')]], tsumo, '和了り方')}</div>${mode === 'hand' ? `<div class="extra">${riichiView()}<div class="aka"><b>赤ドラ</b><button type="button" class="chip" data-act="redkey" aria-pressed="${red}" aria-label="5を赤5にする">赤5<small>5を赤に</small></button></div></div>` : ''}</div>`;
 }
 
 function riichiView() {
